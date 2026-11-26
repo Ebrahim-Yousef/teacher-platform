@@ -3,13 +3,30 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 import path from "path";
 
 const prismaClientSingleton = () => {
-  // استخدام DATABASE_URL من البيئة إن وُجد، أو السقوط على المسار المحلي
-  const defaultLocalPath = path.resolve(process.cwd(), "prisma", "dev.db");
-  const dbUrl = process.env.DATABASE_URL || `file:${defaultLocalPath}`;
+  const tursoUrl = process.env.TURSO_DATABASE_URL;
+  const tursoAuthToken = process.env.TURSO_AUTH_TOKEN;
 
-  const adapter = new PrismaLibSql({
-    url: dbUrl,
-  });
+  let adapter: PrismaLibSql;
+
+  if (tursoUrl) {
+    if (!tursoAuthToken) {
+      throw new Error("TURSO_AUTH_TOKEN is required when using Turso.");
+    }
+
+    adapter = new PrismaLibSql({
+      url: tursoUrl,
+      authToken: tursoAuthToken,
+    });
+  } else {
+    if (process.env.VERCEL) {
+      throw new Error("Turso environment variables are missing on Vercel.");
+    }
+
+    const localDbPath = path.resolve(process.cwd(), "prisma", "dev.db");
+    const dbUrl = process.env.DATABASE_URL || `file:${localDbPath}`;
+
+    adapter = new PrismaLibSql({ url: dbUrl });
+  }
 
   return new PrismaClient({ adapter });
 };
