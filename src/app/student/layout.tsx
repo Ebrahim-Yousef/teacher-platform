@@ -32,6 +32,7 @@ export default function StudentLayout({
       brand="منصة التعليم"
       navItems={STUDENT_NAV_ITEMS}
       lockOnSubscription={false}
+      allowedRoles={["STUDENT"]}
     >
       {children}
     </PortalLayout>

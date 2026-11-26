@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import PortalLayout, { NavItem } from "@/components/layout/PortalLayout";
 import {
   Users,
@@ -26,25 +27,41 @@ const TEACHER_NAV_ITEMS: NavItem[] = [
   { icon: Settings, label: "الإعدادات", to: "/teacher/settings" },
 ];
 
+// المسارات المقيدة على المعلم فقط (لا يدخلها المساعد ولا تظهر في شريطه)
+const TEACHER_ONLY_PATHS = [
+  "/teacher/finance",
+  "/teacher/assistants",
+  "/teacher/settings",
+];
+
 export default function TeacherLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
 
-  // التحقق من صلاحيات المعلم وتصفية الأقسام الخاصة به فقط
-  const isTeacherRole =
-    user?.role === "TEACHER" || user?.role === "SUPER_ADMIN";
+  const userRole = user?.role ? String(user.role).toUpperCase() : "";
+  const isTeacher = userRole === "TEACHER";
+  const isAssistant = userRole === "ASSISTANT";
 
-  const teacherOnlyPaths = [
-    "/teacher/finance",
-    "/teacher/assistants",
-    "/teacher/settings",
-  ];
+  // فحص ما إذا كان المسار الحالي محظوراً على المساعد
+  const isRestrictedForAssistant =
+    isAssistant &&
+    TEACHER_ONLY_PATHS.some((path) => pathname.startsWith(path));
 
+  // إعادة توجيه المساعد فوراً إلى لوحة التحكم إذا حاول الوصول لصفحة مقيدة
+  useEffect(() => {
+    if (isRestrictedForAssistant) {
+      router.replace("/teacher/dashboard");
+    }
+  }, [isRestrictedForAssistant, router]);
+
+  // تصفية روابط الشريط الجانبي: المعلم يرى الكل، والمساعد يرى فقط المسموح له
   const navItems = TEACHER_NAV_ITEMS.filter(
-    (item) => isTeacherRole || !teacherOnlyPaths.includes(item.to),
+    (item) => isTeacher || !TEACHER_ONLY_PATHS.includes(item.to),
   );
 
   return (
@@ -54,8 +71,9 @@ export default function TeacherLayout({
       brand="منصة المعلم"
       navItems={navItems}
       lockOnSubscription={true}
+      allowedRoles={["TEACHER", "ASSISTANT"]}
     >
-      {children}
+      {isRestrictedForAssistant ? null : children}
     </PortalLayout>
   );
 }

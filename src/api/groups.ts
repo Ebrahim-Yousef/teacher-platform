@@ -60,7 +60,7 @@ export function deleteGroup(id: number | string) {
 
 export function addGroupMember(
   groupId: number | string,
-  body: { studentId: number; monthlyFeeOverride?: number },
+  body: { studentId: string | number; monthlyFeeOverride?: number },
 ) {
   return api(`/groups/${groupId}/members`, { method: "POST", body });
 }

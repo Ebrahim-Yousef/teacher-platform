@@ -231,15 +231,13 @@ export default function AuthProvider({
   const logout = useCallback(async () => {
     const currentToken = token;
     clearSession();
-    if (currentToken) {
-      try {
-        await api("/auth/logout", {
-          method: "POST",
-          token: currentToken,
-        });
-      } catch {
-        // Best-effort
-      }
+    try {
+      await api("/auth/logout", {
+        method: "POST",
+        token: currentToken || undefined,
+      });
+    } catch {
+      // Best-effort
     }
   }, [token, clearSession]);
 

@@ -70,8 +70,6 @@ const remainingOf = (row: FinanceSubscriptionItem | FinanceFeeItem) => {
   return Math.max(0, due - paid);
 };
 
-const feeIdOf = (row: FinanceSubscriptionItem) => row.monthlyFeeId ?? row.id;
-
 const hasCustomPrice = (row: FinanceSubscriptionItem | FinanceFeeItem) =>
   row.hasCustomPrice === true ||
   (row.monthlyFeeOverride != null && row.monthlyFeeOverride !== "");
@@ -286,7 +284,8 @@ export default function FinancePage() {
   const openPayment = (row: FinanceSubscriptionItem | FinanceFeeItem) => {
     setSelectedFee(row);
     const remaining = remainingOf(row);
-    const monthlyFeeId = "monthlyFeeId" in row ? feeIdOf(row) : row.id;
+    const monthlyFeeId =
+      "monthlyFeeId" in row ? (row.monthlyFeeId ?? null) : row.id;
     setPayForm({
       studentId: String(row.studentId),
       monthlyFeeId: monthlyFeeId != null ? String(monthlyFeeId) : "",
@@ -349,8 +348,8 @@ export default function FinancePage() {
     setIsFeeSaving(true);
     try {
       const body: Record<string, unknown> = {
-        studentId: Number(feeForm.studentId),
-        groupId: Number(feeForm.groupId),
+        studentId: String(feeForm.studentId),
+        groupId: feeForm.groupId ? String(feeForm.groupId) : undefined,
         month: feeForm.month,
       };
       if (feeForm.amountDue !== "") {
@@ -380,10 +379,16 @@ export default function FinancePage() {
 
     setIsPaySaving(true);
     try {
+      const effectiveMonth =
+        (selectedFee && "month" in selectedFee && selectedFee.month) || month;
       const body: Record<string, unknown> = {
-        studentId: Number(payForm.studentId),
+        studentId: String(payForm.studentId),
         amount: Number(payForm.amount),
-        monthlyFeeId: Number(payForm.monthlyFeeId),
+        month: effectiveMonth,
+        ...(groupId ? { groupId } : {}),
+        ...(payForm.monthlyFeeId
+          ? { monthlyFeeId: String(payForm.monthlyFeeId) }
+          : {}),
         method: payForm.method || undefined,
       };
       if (payForm.notes.trim()) body.notes = payForm.notes.trim();
@@ -562,10 +567,9 @@ export default function FinancePage() {
                     </thead>
                     <tbody className="divide-y divide-slate-800">
                       {subscriptions.map((row) => {
-                        const id = feeIdOf(row);
                         return (
                           <tr
-                            key={String(id || `${row.studentId}-${row.month}`)}
+                            key={String(row.monthlyFeeId || `${row.studentId}-${row.month}`)}
                             className="transition-colors hover:bg-slate-800/40"
                           >
                             <td className="px-5 py-4">
@@ -623,7 +627,7 @@ export default function FinancePage() {
                                 >
                                   تعديل السعر
                                 </Button>
-                                {row.status !== "PAID" && id != null && (
+                                {row.status !== "PAID" && (
                                   <Button
                                     type="button"
                                     variant="secondary"
@@ -644,10 +648,9 @@ export default function FinancePage() {
 
                 <div className="divide-y divide-slate-800 md:hidden">
                   {subscriptions.map((row) => {
-                    const id = feeIdOf(row);
                     return (
                       <div
-                        key={String(id || `${row.studentId}-${row.month}`)}
+                        key={String(row.monthlyFeeId || `${row.studentId}-${row.month}`)}
                         className="p-4 space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -693,7 +696,7 @@ export default function FinancePage() {
                           >
                             تعديل السعر
                           </Button>
-                          {row.status !== "PAID" && id != null && (
+                          {row.status !== "PAID" && (
                             <Button
                               type="button"
                               variant="secondary"

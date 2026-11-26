@@ -79,14 +79,18 @@ export async function PATCH(
 ) {
   try {
     const { id } = await context.params;
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { role, teacherId } = authResult.auth;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
 
     const existing = await prisma.group.findFirst({
       where: {
         id,
-        ...(role !== "SUPER_ADMIN" && teacherId ? { teacherId } : {}),
+        teacherId,
       },
     });
 
@@ -127,14 +131,18 @@ export async function DELETE(
 ) {
   try {
     const { id } = await context.params;
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { role, teacherId } = authResult.auth;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
 
     const existing = await prisma.group.findFirst({
       where: {
         id,
-        ...(role !== "SUPER_ADMIN" && teacherId ? { teacherId } : {}),
+        teacherId,
       },
     });
 

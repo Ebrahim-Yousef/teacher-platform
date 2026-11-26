@@ -22,6 +22,7 @@ export default function AdminLayout({
       brand="منصة التعليم"
       navItems={NAV}
       lockOnSubscription={false}
+      allowedRoles={["SUPER_ADMIN"]}
     >
       {children}
     </PortalLayout>

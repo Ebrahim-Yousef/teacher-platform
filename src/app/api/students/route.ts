@@ -96,7 +96,7 @@ export async function POST(request: Request) {
     const session = await getSession();
     if (
       !session ||
-      !["TEACHER", "ASSISTANT", "SUPER_ADMIN"].includes(session.role)
+      !["TEACHER", "ASSISTANT"].includes(session.role)
     ) {
       return NextResponse.json(
         {

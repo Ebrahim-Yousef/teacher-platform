@@ -15,9 +15,22 @@ export async function PATCH(
   context: RouteContext,
 ) {
   try {
-    const { submissionId, answerId } = await context.params;
-    const authResult = await requireAuth(["TEACHER", "ASSISTANT", "SUPER_ADMIN"]);
+    const { id: assessmentId, submissionId, answerId } = await context.params;
+    const authResult = await requireAuth(["TEACHER", "ASSISTANT"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
+
+    const assessment = await prisma.assessment.findFirst({
+      where: { id: assessmentId, teacherId },
+    });
+
+    if (!assessment) {
+      return jsonError("التقييم غير موجود", "NOT_FOUND", 404);
+    }
 
     const body = await request.json();
     const pointsAwarded = Number(body.pointsAwarded) || 0;

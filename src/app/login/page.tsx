@@ -1,24 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { Lock, User as UserIcon } from "lucide-react";
+import { Lock, User as UserIcon, Eye, EyeOff } from "lucide-react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import { loginSchema } from "@/utils/validations/authValidation"; // المسار لديك لملف الـ validation
 import { getErrorMessage } from "@/api/errors";
+import { getHomePath } from "@/constants/app";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, user, isBooting, homePath } = useAuth();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
+
+  // إعادة توجيه المستخدم المسجل دخوله تلقائياً إلى صفحته الرئيسية
+  useEffect(() => {
+    if (!isBooting && user) {
+      router.replace(homePath || "/");
+    }
+  }, [user, isBooting, homePath, router]);
+
+  // للمستخدم المسجل بالفعل: عدم عرض مؤشر التحميل (Loading indicator) أو نموذج الدخول أثناء التوجيه
+  if (user) {
+    return null;
+  }
 
   // التحقق الفوري أثناء الكتابة (Real-time Validation)
   const validateField = (field: string, value: string) => {
@@ -79,8 +93,9 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await login(username.trim(), password);
-      router.push("/");
+      const nextUser = await login(username.trim(), password);
+      const target = getHomePath(nextUser?.role);
+      router.push(target);
       router.refresh();
     } catch (err: unknown) {
       const message = getErrorMessage(
@@ -122,7 +137,7 @@ export default function LoginPage() {
 
           <Input
             label="كلمة المرور"
-            type="password"
+            type={showPassword ? "text" : "password"}
             name="password"
             value={password}
             onChange={handlePasswordChange}
@@ -130,6 +145,19 @@ export default function LoginPage() {
             error={fieldErrors.password}
             icon={Lock}
             required
+            rightActions={
+              password ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                  title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              ) : undefined
+            }
           />
 
           <Button

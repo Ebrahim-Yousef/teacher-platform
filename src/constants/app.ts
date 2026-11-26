@@ -95,14 +95,15 @@ export const PLATFORM_SUBSCRIPTION_STATUS = [
 
 /** Home path after login / wrong-role redirect */
 export function getHomePath(role?: string): string {
-  switch (role) {
+  const normalized = String(role || "").toUpperCase();
+  switch (normalized) {
     case "SUPER_ADMIN":
       return "/admin";
     case "STUDENT":
       return "/student";
     case "TEACHER":
     case "ASSISTANT":
-      return "/teacher";
+      return "/teacher/dashboard";
     default:
       return "/login";
   }

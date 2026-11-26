@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
     const { teacherId, userId } = authResult.auth;
 

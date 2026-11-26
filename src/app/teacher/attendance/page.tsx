@@ -84,13 +84,13 @@ const emptyCreate = {
 };
 
 interface RosterMember {
-  id: number;
+  id: string;
   name: string;
   parentPhone?: string | null;
 }
 
 interface WhatsAppLinkItem {
-  studentId?: number;
+  studentId?: number | string;
   studentName?: string;
   parentPhone?: string;
   url?: string;
@@ -152,7 +152,7 @@ export default function AttendancePage() {
   const [savedSnapshot, setSavedSnapshot] = useState("{}");
   const [isMarkLoading, setIsMarkLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [sendingWaId, setSendingWaId] = useState<number | null>(null);
+  const [sendingWaId, setSendingWaId] = useState<string | null>(null);
   const [waLinks, setWaLinks] = useState<WhatsAppLinkItem[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<
     AttendanceCalendarEvent[]
@@ -356,14 +356,14 @@ export default function AttendancePage() {
     setIsCreating(true);
     try {
       const body: Record<string, unknown> = {
-        groupId: Number(createForm.groupId),
+        groupId: createForm.groupId, // UUID String — لا تحوّله إلى Number
         date: createForm.date,
         startTime: createForm.startTime,
         endTime: createForm.endTime,
         title: createForm.title.trim(),
       };
       if (createForm.subjectBranchId) {
-        body.subjectBranchId = Number(createForm.subjectBranchId);
+        body.subjectBranchId = createForm.subjectBranchId; // UUID String
       }
       if (createForm.notes.trim()) body.notes = createForm.notes.trim();
 
@@ -416,17 +416,16 @@ export default function AttendancePage() {
       const rosterList: RosterMember[] = (
         Array.isArray(members) ? members : []
       ).map((m: Record<string, unknown>) => {
-        const id = Number(m.id ?? m.studentId);
+        const id = String(m.studentId ?? m.id);
         const name = String(m.name || m.studentName || `طالب #${id}`);
         nextRecords[id] = existing[id] || { status: "PRESENT", note: "" };
         return { id, name, parentPhone: m.parentPhone as string | null };
       });
 
       Object.keys(existing).forEach((idStr) => {
-        const id = Number(idStr);
-        if (!nextRecords[id]) {
-          nextRecords[id] = existing[id];
-          rosterList.push({ id, name: `طالب #${id}`, parentPhone: null });
+        if (!nextRecords[idStr]) {
+          nextRecords[idStr] = existing[idStr];
+          rosterList.push({ id: idStr, name: `طالب #${idStr}`, parentPhone: null });
         }
       });
 
@@ -441,7 +440,7 @@ export default function AttendancePage() {
     }
   };
 
-  const setStatus = (studentId: number, status: string) => {
+  const setStatus = (studentId: string, status: string) => {
     setRecords((prev) => ({
       ...prev,
       [studentId]: { ...prev[studentId], status },
@@ -453,7 +452,7 @@ export default function AttendancePage() {
     setIsSaving(true);
     try {
       const payload = Object.entries(records).map(([studentId, r]) => ({
-        studentId: Number(studentId),
+        studentId,
         status: r.status,
         ...(r.note ? { note: r.note } : {}),
       }));
@@ -473,7 +472,7 @@ export default function AttendancePage() {
     }
   };
 
-  const sendWhatsApp = async (studentId: number) => {
+  const sendWhatsApp = async (studentId: string) => {
     if (!activeSession) return;
     setSendingWaId(studentId);
     try {
@@ -658,7 +657,7 @@ export default function AttendancePage() {
                   <div>
                     <p className="text-sm font-bold text-slate-100">
                       {link.studentName ||
-                        roster.find((s) => s.id === link.studentId)?.name ||
+                        roster.find((s) => String(s.id) === String(link.studentId))?.name ||
                         `طالب #${link.studentId || ""}`}
                     </p>
                     <p className="text-xs text-slate-400">

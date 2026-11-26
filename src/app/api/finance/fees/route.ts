@@ -83,9 +83,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { teacherId, userId } = authResult.auth;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
 
     const body = await request.json();
     const { studentId, month, amountDue, groupId } = body;
@@ -94,7 +98,15 @@ export async function POST(request: NextRequest) {
       return jsonError("الطالب والشهر والمبلغ حقول مطلوبة", "BAD_REQUEST", 400);
     }
 
-    const effectiveTeacherId = teacherId || userId;
+    const effectiveTeacherId = teacherId;
+
+    const studentExists = await prisma.studentProfile.findFirst({
+      where: { id: String(studentId), teacherId: effectiveTeacherId },
+    });
+    if (!studentExists) {
+      return jsonError("الطالب غير موجود أو غير مرتبط بهذا المعلم", "NOT_FOUND", 404);
+    }
+
     const due = Number(amountDue) || 0;
     const billingWindowStatus = calculateBillingWindow(0, due, month);
 

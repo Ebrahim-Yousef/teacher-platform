@@ -10,14 +10,18 @@ export async function POST(
 ) {
   try {
     const { id: groupId } = await context.params;
-    const authResult = await requireAuth(["TEACHER", "ASSISTANT", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER", "ASSISTANT"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { role, teacherId, userId } = authResult.auth;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
 
     const group = await prisma.group.findFirst({
       where: {
         id: groupId,
-        ...(role !== "SUPER_ADMIN" && teacherId ? { teacherId } : {}),
+        teacherId,
       },
       include: {
         scheduleSlots: true,
@@ -46,7 +50,7 @@ export async function POST(
       return jsonError("نطاق التواريخ غير صالح", "BAD_REQUEST", 400);
     }
 
-    const effectiveTeacherId = teacherId || userId;
+    const effectiveTeacherId = teacherId;
     const createdSessions = [];
     let skipped = 0;
 

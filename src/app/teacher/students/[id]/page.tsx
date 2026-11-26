@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { MessageCircle, Phone, ClipboardCheck, FileText } from "lucide-react";
+import { ClipboardCheck, FileText } from "lucide-react";
 import StudentInfoCard from "@/components/students/StudentInfoCard";
 import StudentModal from "@/components/students/StudentModal";
 import BackButton from "@/components/ui/BackButton";
-import Button from "@/components/ui/Button";
 import {
   ColdStartNotice,
   EmptyBlock,
@@ -19,17 +18,13 @@ import {
   StudentItem,
   StudentPayload,
 } from "@/api/students";
-import {
-  getStudentAttendance,
-  getWhatsAppLink as fetchWhatsAppLink,
-} from "@/api/attendance";
+import { getStudentAttendance } from "@/api/attendance";
 import { getStudentPerformance } from "@/api/assessments";
 import { getErrorMessage } from "@/api/errors";
 import { ATTENDANCE_STATUS, ASSESSMENT_TYPES } from "@/constants/app";
 import { STAGES, STAGES_GRADES } from "@/constants/stages";
 import { formatDate } from "@/utils/format";
 import { formatTime12h } from "@/utils/datePicker";
-import { getWhatsAppLink } from "@/utils/whatsapp";
 
 const statusLabel = (value: string) =>
   ATTENDANCE_STATUS.find((s) => s.value === value)?.label || value || "—";
@@ -123,7 +118,6 @@ export default function StudentDetailsPage({
   const [isSlow, setIsSlow] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isSendingWa, setIsSendingWa] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -184,28 +178,6 @@ export default function StudentDetailsPage({
     };
   }, [id, reloadKey]);
 
-  const handleParentWhatsApp = async () => {
-    if (!student) return;
-    setIsSendingWa(true);
-    try {
-      const res = await fetchWhatsAppLink({ studentId: student.id });
-      const url = res.data?.url;
-      if (url) {
-        window.open(url, "_blank", "noopener,noreferrer");
-      } else {
-        window.open(
-          getWhatsAppLink(student.parentPhone),
-          "_blank",
-          "noopener,noreferrer",
-        );
-      }
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, "تعذر إنشاء رابط واتساب"));
-    } finally {
-      setIsSendingWa(false);
-    }
-  };
-
   const handleStudentSubmit = async (payload: StudentPayload) => {
     if (!student) return;
     try {
@@ -221,7 +193,7 @@ export default function StudentDetailsPage({
   if (isLoading) {
     return (
       <div className="space-y-4 dir-rtl" dir="rtl">
-        <BackButton to="/dashboard" />
+        <BackButton to="/teacher/dashboard" />
         <LoadingBlock isSlow={isSlow} label="جاري تحميل بيانات الطالب..." />
       </div>
     );
@@ -230,7 +202,7 @@ export default function StudentDetailsPage({
   if (error || !student) {
     return (
       <div className="space-y-4 dir-rtl" dir="rtl">
-        <BackButton to="/dashboard" />
+        <BackButton to="/teacher/dashboard" />
         <ErrorBlock
           message={
             (error as { status?: number })?.status === 404
@@ -248,25 +220,7 @@ export default function StudentDetailsPage({
   return (
     <div className="space-y-6 animate-fade dir-rtl" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackButton to="/dashboard" />
-        <div className="flex flex-wrap gap-2">
-          <a href={`tel:${student.parentPhone}`}>
-            <Button type="button" variant="outline" size="sm">
-              <Phone size={16} />
-              اتصال بولي الأمر
-            </Button>
-          </a>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            loading={isSendingWa}
-            onClick={handleParentWhatsApp}
-          >
-            <MessageCircle size={16} />
-            واتساب ولي الأمر
-          </Button>
-        </div>
+        <BackButton to="/teacher/dashboard" />
       </div>
 
       {isSlow && <ColdStartNotice />}

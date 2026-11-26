@@ -4,7 +4,7 @@ import { getWhatsAppLink } from "@/utils/whatsapp";
 
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "ASSISTANT", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER", "ASSISTANT"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
 
     const body = await request.json();

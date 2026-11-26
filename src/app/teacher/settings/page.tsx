@@ -40,8 +40,8 @@ export default function SettingsPage() {
 
   const [template, setTemplate] = useState("");
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
-  const [activeIds, setActiveIds] = useState<number[]>([]);
-  const [savedActiveIds, setSavedActiveIds] = useState<number[]>([]);
+  const [activeIds, setActiveIds] = useState<string[]>([]);
+  const [savedActiveIds, setSavedActiveIds] = useState<string[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSlow, setIsSlow] = useState(false);
@@ -94,9 +94,9 @@ export default function SettingsPage() {
         }
 
         setSubjects(list);
-        const numericIds = ids.map(Number);
-        setActiveIds(numericIds);
-        setSavedActiveIds(numericIds);
+        const strIds = ids.map(String);
+        setActiveIds(strIds);
+        setSavedActiveIds(strIds);
       } catch (err: unknown) {
         if (!cancelled) setError(err);
       } finally {
@@ -116,9 +116,10 @@ export default function SettingsPage() {
     };
   }, [reloadKey]);
 
-  const toggleSubject = (id: number) => {
+  const toggleSubject = (id: string | number) => {
+    const strId = String(id);
     setActiveIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+      prev.includes(strId) ? prev.filter((x) => x !== strId) : [...prev, strId],
     );
     setSubjectsSaved(false);
     setSubjectsError(null);
@@ -231,8 +232,8 @@ export default function SettingsPage() {
                 <Checkbox
                   key={subject.id}
                   label={subject.name}
-                  checked={activeIds.includes(Number(subject.id))}
-                  onChange={() => toggleSubject(Number(subject.id))}
+                  checked={activeIds.includes(String(subject.id))}
+                  onChange={() => toggleSubject(subject.id)}
                 />
               ))}
             </div>

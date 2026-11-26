@@ -43,9 +43,13 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { teacherId, userId } = authResult.auth;
+    const { teacherId } = authResult.auth;
+
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
 
     const body = await request.json();
     const { name, username, password } = body;
@@ -67,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const effectiveTeacherId = teacherId || userId;
+    const effectiveTeacherId = teacherId;
 
     const assistant = await prisma.user.create({
       data: {

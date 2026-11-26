@@ -32,12 +32,17 @@ export function validateAssistantForm(data: {
 }
 
 export function validateAssessmentForm(data: {
+  groupId?: unknown;
   title?: string;
   type?: string;
+  date?: string;
 }): ValidationResult {
   const errors: Record<string, string> = {};
-  if (!data?.title || !data.title.trim()) errors.title = "عنوان التقييم مطلوب";
+  if (!data?.groupId) errors.groupId = "اختيار المجموعة مطلوب";
+  if (!data?.title || !String(data.title).trim())
+    errors.title = "عنوان التقييم مطلوب";
   if (!data?.type) errors.type = "نوع التقييم مطلوب";
+  if (!data?.date) errors.date = "تاريخ التقييم مطلوب";
   return buildResult(errors);
 }
 
@@ -59,11 +64,21 @@ export function validateGroupForm(data: { name?: string }): ValidationResult {
 
 export function validateSessionForm(data: {
   groupId?: unknown;
+  title?: string;
   date?: string;
+  startTime?: string;
+  endTime?: string;
 }): ValidationResult {
   const errors: Record<string, string> = {};
   if (!data?.groupId) errors.groupId = "اختيار المجموعة مطلوب";
+  if (!data?.title || !String(data.title).trim())
+    errors.title = "عنوان الحصة مطلوب";
   if (!data?.date) errors.date = "تاريخ الحصة مطلوب";
+  if (!data?.startTime) errors.startTime = "وقت البداية مطلوب";
+  if (!data?.endTime) errors.endTime = "وقت النهاية مطلوب";
+  if (data?.startTime && data?.endTime && data.startTime >= data.endTime) {
+    errors.endTime = "وقت النهاية يجب أن يكون بعد وقت البداية";
+  }
   return buildResult(errors);
 }
 

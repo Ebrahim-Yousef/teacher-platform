@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { GraduationCap, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,6 +24,7 @@ export interface PortalLayoutProps {
   brand?: string;
   navItems?: NavItem[];
   lockOnSubscription?: boolean;
+  allowedRoles?: string[];
 }
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({
@@ -33,15 +34,43 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   brand = "منصة التعليم",
   navItems = [],
   lockOnSubscription = false,
+  allowedRoles,
 }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
-  const { user, logout, subscriptionLocked, isBooting } = useAuth();
+  const { user, logout, subscriptionLocked, isBooting, homePath } = useAuth();
   const router = useRouter();
 
-  // منع الرسوم والرندر لوحة التحكم خلال مرحلة الإقلاع لتفادي الوميض (Flash)
-  if (isBooting) {
+  // التحقق المركزي من مطابقة دور المستخدم الحالي مع الأدوار المسموح بها في هذا القسم
+  const userRole = user?.role ? String(user.role).toUpperCase() : "";
+  const isAuthorized = React.useMemo(() => {
+    if (!allowedRoles || allowedRoles.length === 0) return true;
+    if (!userRole) return false;
+    return allowedRoles.map((r) => r.toUpperCase()).includes(userRole);
+  }, [allowedRoles, userRole]);
+
+  // إدارة إعادة التوجيه الفوري للعميل:
+  // 1. إذا انتهى الإقلاع والمستخدم غير مسجل -> تحويل لصفحة تسجيل الدخول
+  // 2. إذا كان المستخدم مسجلاً ولكن غير مصرح له بهذا القسم -> تحويل لصفحته الرئيسية فوراً
+  useEffect(() => {
+    if (isBooting) return;
+    if (!user) {
+      router.replace("/login");
+    } else if (!isAuthorized) {
+      router.replace(homePath || "/login");
+    }
+  }, [isBooting, user, isAuthorized, homePath, router]);
+
+  // حالة التحويل حسب الدور (Role-based redirect):
+  // عدم عرض مؤشر التحميل (Loading indicator) وعدم عرض أي محتوى أو شريط غير مصرح به
+  if (!isBooting && user && !isAuthorized) {
+    return null;
+  }
+
+  // نظام التحميل العام (General loading system):
+  // يُعرض أثناء مرحلة الإقلاع أو للمستخدم غير المسجل قبل التوجيه
+  if (isBooting || !user) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-slate-950 text-slate-400">
         <div className="flex flex-col items-center gap-3">
@@ -64,6 +93,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
     setIsLogoutDialogOpen(false);
     await logout();
     router.replace("/login");
+    router.refresh();
   };
 
   const sidebarContent = (

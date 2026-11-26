@@ -259,7 +259,7 @@ function AssessmentsContent() {
     try {
       const mode = createForm.deliveryMode || "MANUAL";
       const body: AssessmentPayload = {
-        groupId: Number(createForm.groupId),
+        groupId: createForm.groupId, // UUID String — لا تحوّله إلى Number
         title: createForm.title.trim(),
         type: createForm.type,
         deliveryMode: mode,

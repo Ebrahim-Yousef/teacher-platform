@@ -1,9 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "edtech_platform_super_secret_jwt_key_2026_x90",
-);
+import { getJwtSecret } from "@/lib/jwtSecret";
 
 export interface SessionPayload {
   userId: string;
@@ -19,15 +16,16 @@ export async function createSessionToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 // 2. التحقق من صحة الـ Token
 export async function verifySessionToken(
   token: string,
 ): Promise<SessionPayload | null> {
+  const secret = getJwtSecret();
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, secret);
     return payload as unknown as SessionPayload;
   } catch {
     return null;

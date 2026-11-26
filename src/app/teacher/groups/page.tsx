@@ -280,7 +280,7 @@ export default function GroupsPage() {
         name: form.name.trim(),
         stage: form.stage,
         grade: form.grade,
-        subjectId: Number(form.subjectId),
+        subjectId: form.subjectId ? String(form.subjectId) : null,
         isActive: form.isActive,
       };
       if (form.defaultMonthlyFee !== "") {
@@ -433,8 +433,8 @@ export default function GroupsPage() {
     setEnrollFeeError(null);
     setIsEnrolling(true);
     try {
-      const body: { studentId: number; monthlyFeeOverride?: number } = {
-        studentId: Number(enrollStudentId),
+      const body: { studentId: string | number; monthlyFeeOverride?: number } = {
+        studentId: enrollStudentId,
       };
       if (enrollFeeOverride !== "") {
         body.monthlyFeeOverride = Number(enrollFeeOverride);

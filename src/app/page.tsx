@@ -9,13 +9,15 @@ export default async function HomePage() {
     redirect("/login");
   }
 
+  const role = String(session.role || "").toUpperCase();
+
   // التوجيه الذكي حسب رتبة المستخدم
-  switch (session.role) {
+  switch (role) {
     case "SUPER_ADMIN":
       redirect("/admin");
     case "TEACHER":
     case "ASSISTANT":
-      redirect("/teacher");
+      redirect("/teacher/dashboard");
     case "STUDENT":
       redirect("/student");
     default:

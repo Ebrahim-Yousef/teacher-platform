@@ -33,7 +33,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
     const { teacherId } = authResult.auth;
 

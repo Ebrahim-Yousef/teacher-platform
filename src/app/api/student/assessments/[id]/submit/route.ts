@@ -10,7 +10,7 @@ export async function POST(
 ) {
   try {
     const { id: assessmentId } = await context.params;
-    const authResult = await requireAuth(["STUDENT", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["STUDENT"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
     const { userId } = authResult.auth;
 

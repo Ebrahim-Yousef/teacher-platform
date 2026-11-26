@@ -9,7 +9,7 @@ export interface WhatsAppTemplateResponse {
 
 export interface ActiveSubjectsResponse {
   data?: {
-    subjects?: Array<{ id: number; name: string; isActive?: boolean }>;
+    subjects?: Array<{ id: number | string; name: string; isActive?: boolean }>;
     activeSubjectIds?: (number | string)[];
   };
   subjectIds?: (number | string)[];

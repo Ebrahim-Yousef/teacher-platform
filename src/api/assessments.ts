@@ -1,7 +1,7 @@
 import { api, buildQuery } from "./client";
 
 export interface AssessmentPayload {
-  groupId: number;
+  groupId: string | number;
   title: string;
   type: string;
   deliveryMode: string;

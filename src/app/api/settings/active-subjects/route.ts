@@ -31,11 +31,15 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await requireAuth(["TEACHER", "SUPER_ADMIN"]);
+    const authResult = await requireAuth(["TEACHER"]);
     if ("errorResponse" in authResult) return authResult.errorResponse;
-    const { teacherId, userId } = authResult.auth;
+    const { teacherId } = authResult.auth;
 
-    const effectiveTeacherId = teacherId || userId;
+    if (!teacherId) {
+      return jsonError("المعلم غير محدد", "FORBIDDEN", 403);
+    }
+
+    const effectiveTeacherId = teacherId;
     const body = await request.json();
     const subjectIds = Array.isArray(body.subjectIds)
       ? (body.subjectIds as (string | number)[]).map(String)
